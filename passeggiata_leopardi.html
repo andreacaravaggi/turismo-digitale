@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Passeggiate Romane - Il Naufragio Romano</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            /* Font adattati al tema letterario */
+            font-family: 'Lora', 'Georgia', serif; 
+            background: #eef2f5;
+            overflow-x: hidden;
+            color: #2c3e50;
+        }
+
+        h1, h2, h3, h4 {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        /* === NAVIGATION BAR === */
+        #navbar {
+            /* Colori notturni/malinconici: Blu ardesia scuro */
+            background: linear-gradient(135deg, #1C2833 0%, #273746 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        #navbar h1 {
+            font-size: 1.5em;
+            color: #D4AF37; /* Oro antico */
+            font-weight: 700;
+        }
+        
+        #nav-buttons button {
+            background: rgba(74, 91, 108, 0.8); /* Blu ardesia spento */
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin-left: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Lora', serif;
+        }
+        
+        #nav-buttons button:hover {
+            background: #4A5B6C;
+            transform: translateY(-2px);
+        }
+        
+        /* === VIEWS === */
+        .view {
+            display: none;
+        }
+        
+        .view.active {
+            display: block;
+        }
+        
+        /* === HOME VIEW (Selezione Itinerario) === */
+        #home-view {
+            padding: 40px 20px;
+            max-width: 100%; /* Esteso per coprire tutto lo schermo */
+            min-height: calc(100vh - 60px);
+            margin: 0 auto;
+            /* Inserimento immagine di sfondo (Rovine Romane) con filtro scuro per leggibilità */
+            background-image: linear-gradient(rgba(28, 40, 51, 0.85), rgba(39, 55, 70, 0.85)), url('https://images.unsplash.com/photo-1531572753322-ad063cecc140?q=80&w=1920&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+        
+        #home-view h2 {
+            text-align: center;
+            color: #D4AF37; /* Modificato in oro antico per contrastare lo sfondo scuro */
+            font-size: 2.8em;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        #home-view .subtitle {
+            text-align: center;
+            color: #eef2f5; /* Modificato in grigio chiaro/bianco per visibilità */
+            font-size: 1.2em;
+            margin-bottom: 40px;
+            font-style: italic;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+        }
+        
+        .itinerari-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            max-width: 1200px; /* Mantengo la larghezza massima per centrare la card */
+            margin: 0 auto;
+        }
+        
+        .itinerario-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .itinerario-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+        
+        .card-image {
+            height: 200px;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+        
+        .card-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #4A5B6C; /* Blu ardesia */
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+            font-family: 'Arial', sans-serif;
+            letter-spacing: 1px;
+        }
+        
+        .card-content {
+            padding: 25px;
+        }
+        
+        .card-content h3 {
+            color: #1C2833;
+            font-size: 1.6em;
+            margin-bottom: 10px;
+        }
+        
+        .card-subtitle {
+            color: #7f8c8d;
+            font-size: 0.95em;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+        
+        .card-description {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        
+        .card-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #ecf0f1;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #4A5B6C;
+        }
+        
+        .stat-label {
+            font-size: 0.85em;
+            color: #7f8c8d;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        .card-button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #4A5B6C 0%, #2C3E50 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Lora', serif;
+        }
+        
+        .card-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(44, 62, 80, 0.4);
+        }
+        
+        /* === ITINERARY VIEW === */
+        #itinerary-view {
+            display: flex;
+            height: calc(100vh - 60px);
+        }
+        
+        /* Timeline Sidebar */
+        #timeline-sidebar {
+            width: 280px;
+            background: linear-gradient(135deg, #1C2833 0%, #273746 100%);
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.3);
+        }
+        
+        #timeline-title {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            color: #D4AF37;
+            font-family: 'Playfair Display', serif;
+        }
+        
+        #progress-bar {
+            background: rgba(255,255,255,0.1);
+            height: 8px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        #progress-fill {
+            background: #D4AF37; /* Oro antico */
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s;
+        }
+        
+        .timeline-item {
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 4px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .timeline-item:hover {
+            background: rgba(255,255,255,0.05);
+        }
+        
+        .timeline-item.completed {
+            border-left-color: #8B7D6B; /* Bronzo/Taupe per le completate */
+            background: rgba(139, 125, 107, 0.1);
+        }
+        
+        .timeline-item.current {
+            border-left-color: #D4AF37;
+            background: rgba(212, 175, 55, 0.15);
+        }
+        
+        .timeline-item.upcoming {
+            border-left-color: #5D6D7E;
+            opacity: 0.6;
+        }
+        
+        .timeline-icon {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+        
+        .timeline-time {
+            font-size: 0.85em;
+            color: #D4AF37;
+            font-weight: bold;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        .timeline-name {
+            font-size: 1em;
+            margin-top: 5px;
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .timeline-duration {
+            font-size: 0.8em;
+            color: #bdc3c7;
+            margin-top: 3px;
+        }
+        
+        /* Main Content */
+        #itinerary-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        #map-container {
+            flex: 1;
+            position: relative;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* Dettagli Tappa */
+        #tappa-details {
+            height: 40%;
+            background: white;
+            padding: 30px;
+            overflow-y: auto;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.05);
+        }
+        
+        #tappa-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+        
+        #tappa-numero {
+            font-size: 3em;
+            color: #4A5B6C;
+            font-weight: bold;
+            font-family: 'Playfair Display', serif;
+        }
+        
+        #tappa-nome {
+            flex: 1;
+            margin: 0 20px;
+        }
+        
+        #tappa-nome h2 {
+            color: #1C2833;
+            font-size: 2em;
+        }
+        
+        #tappa-orario {
+            text-align: right;
+        }
+        
+        #tappa-orario .time {
+            font-size: 1.5em;
+            color: #4A5B6C;
+            font-weight: bold;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        #tappa-orario .moment {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            text-transform: capitalize;
+        }
+        
+        /* Esperienza Culturale */
+        .esperienza-section {
+            margin: 25px 0;
+            padding: 20px;
+            background: #fdfbf7; /* Tono carta antica leggerissimo */
+            border-radius: 10px;
+            border-left: 4px solid #4A5B6C;
+        }
+        
+        .esperienza-section h3 {
+            color: #2C3E50;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        /* Audio Player */
+        .music-player {
+            /* Gradienti notturni ed eleganti per Leopardi */
+            background: linear-gradient(135deg, #2C3E50 0%, #4A5B6C 100%);
+            padding: 20px;
+            border-radius: 10px;
+            color: white;
+            margin: 20px 0;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        
+        .music-player h4 {
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            font-weight: normal;
+        }
+        
+        .music-player audio {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        
+        .music-description {
+            font-size: 0.95em;
+            line-height: 1.6;
+            font-style: italic;
+            color: #eef2f5;
+        }
+        
+        /* Citazione Letteraria */
+        .citazione-box {
+            background: #fdfbf7;
+            border-left: 4px solid #D4AF37; /* Bordo oro */
+            padding: 25px;
+            border-radius: 8px;
+            margin: 20px 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+        
+        .citazione-text {
+            font-size: 1.2em;
+            font-style: italic;
+            line-height: 1.8;
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+        
+        .citazione-author {
+            text-align: right;
+            color: #7f8c8d;
+            font-size: 0.95em;
+        }
+        
+        /* Atmosfera */
+        .atmosfera-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .atmosfera-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border: 1px solid #eef2f5;
+        }
+        
+        .atmosfera-item .icon {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+        
+        .atmosfera-item .label {
+            font-size: 0.85em;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+            font-family: 'Arial', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .atmosfera-item .value {
+            font-weight: bold;
+            color: #1C2833;
+            font-family: 'Playfair Display', serif;
+        }
+        
+        /* Navigation Buttons */
+        #tappa-navigation {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            gap: 15px;
+        }
+        
+        .nav-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Lora', serif;
+        }
+        
+        .nav-btn.prev {
+            background: #95a5a6;
+            color: white;
+        }
+        
+        .nav-btn.prev:hover {
+            background: #7f8c8d;
+        }
+        
+        .nav-btn.next {
+            background: #4A5B6C;
+            color: white;
+        }
+        
+        .nav-btn.next:hover {
+            background: #2C3E50;
+            transform: translateX(5px);
+        }
+        
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* Scrollbar */
+        #timeline-sidebar::-webkit-scrollbar,
+        #tappa-details::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        #timeline-sidebar::-webkit-scrollbar-track,
+        #tappa-details::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.1);
+        }
+        
+        #timeline-sidebar::-webkit-scrollbar-thumb,
+        #tappa-details::-webkit-scrollbar-thumb {
+            background: rgba(74, 91, 108, 0.5);
+            border-radius: 4px;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            #itinerary-view {
+                flex-direction: column;
+            }
+            
+            #timeline-sidebar {
+                width: 100%;
+                height: 150px;
+                overflow-x: auto;
+                overflow-y: hidden;
+            }
+            
+            .itinerari-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="navbar">
+        <h1>🖋️ Passeggiate Romane</h1>
+        <div id="nav-buttons">
+            <button onclick="showView('home')">Home</button>
+            <button id="back-to-itinerary-btn" onclick="showView('itinerary')" style="display:none;">Torna all'Itinerario</button>
+        </div>
+    </div>
+    
+    <div id="home-view" class="view active">
+        <h2>Itinerari Tematici</h2>
+        <p class="subtitle">Scopri Roma attraverso passeggiate culturali guidate da personaggi storici</p>
+        
+        <div id="itinerari-container" class="itinerari-grid">
+            </div>
+    </div>
+    
+    <div id="itinerary-view" class="view">
+        <div id="timeline-sidebar">
+            <div id="timeline-title">Timeline Itinerario</div>
+            <div id="progress-bar">
+                <div id="progress-fill"></div>
+            </div>
+            <div id="timeline-items">
+                </div>
+        </div>
+        
+        <div id="itinerary-content">
+            <div id="map-container">
+                <div id="map"></div>
+            </div>
+            
+            <div id="tappa-details">
+                <div id="tappa-header">
+                    <div id="tappa-numero"></div>
+                    <div id="tappa-nome">
+                        <h2></h2>
+                        <p class="descrizione-breve"></p>
+                    </div>
+                    <div id="tappa-orario">
+                        <div class="time"></div>
+                        <div class="moment"></div>
+                    </div>
+                </div>
+                
+                <div id="tappa-content">
+                    </div>
+                
+                <div id="tappa-navigation">
+                    <button class="nav-btn prev" onclick="previousTappa()">← Tappa Precedente</button>
+                    <button class="nav-btn next" onclick="nextTappa()">Tappa Successiva →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // ========================================
+        // VARIABILI GLOBALI
+        // ========================================
+        let itinerariData = null;
+        let currentItinerario = null;
+        let currentTappaIndex = 0;
+        let map = null;
+        let markers = [];
+        let routeLine = null;
+        
+        // Icone momenti della giornata
+        const momentIcons = {
+            'alba': '🌅',
+            'mattino': '☀️',
+            'mezzogiorno': '🌞',
+            'pomeriggio': '🌤️',
+            'tramonto': '🌆',
+            'sera': '🌃'
+        };
+        
+        // ========================================
+        // INIZIALIZZAZIONE
+        // ========================================
+        async function init() {
+            console.log('🚀 Inizializzazione Passeggiate Romane...');
+            await loadItinerariData();
+            renderItinerariCards();
+        }
+        
+        // ========================================
+        // CARICAMENTO DATI
+        // ========================================
+        async function loadItinerariData() {
+            try {
+                const response = await fetch('data.json');
+                if (!response.ok) throw new Error('File non trovato');
+                
+                const data = await response.json();
+                itinerariData = data.itinerari;
+                console.log(`✅ Caricati ${itinerariData.length} itinerari`);
+            } catch (error) {
+                console.error('❌ Errore caricamento:', error);
+                // Fallback: usa dati embedded (Dati di Giacomo Leopardi)
+                itinerariData = getEmbeddedItinerari();
+            }
+        }
+        
+        function getEmbeddedItinerari() {
+            // Versione embedded con l'intero JSON del Naufragio Romano per permettere all'app di funzionare standalone
+            return [
+              {
+                "id": "leopardi_naufragio_romano",
+                "nome": "Il Naufragio Romano",
+                "sottotitolo": "Un viaggio immersivo attraverso il disincanto e la malinconia del poeta a Roma",
+                "personaggio": {
+                  "nome": "Giacomo Leopardi",
+                  "anni": "1798-1837",
+                  "professione": "Poeta, Filosofo e Scrittore",
+                  "nazionalita": "Italiana",
+                  "biografia_breve": "Tra i maggiori poeti dell'Ottocento europeo. Il suo soggiorno a Roma tra il 1822 e il 1823 fu caratterizzato da una profonda delusione. La grandezza monumentale della città si scontrò con la percezione di un vuoto interiore e di una società frivola, portandolo a un profondo senso di alienazione.",
+                  "immagine": "assets/personaggi/leopardi.jpg",
+                  "opere_correlate": [
+                    "Zibaldone di pensieri",
+                    "Epistolario (Lettere al fratello Carlo)",
+                    "Canti"
+                  ]
+                },
+                "tema": "Letteratura e Filosofia - Il Disincanto",
+                "categoria": "Arte e Cultura",
+                "durata_totale_ore": 8,
+                "difficolta": "media",
+                "immagine_copertina": "https://images.unsplash.com/photo-1512100356132-db7f5c42f02e?q=80&w=400&h=200&auto=format&fit=crop",
+                "distanza_totale_km": 3.8,
+                "periodo_consigliato": "Autunno/Inverno (per massimizzare la percezione malinconica e le luci fredde)",
+                "stagione_migliore": ["novembre", "dicembre", "gennaio", "febbraio"],
+                "descrizione": "La narrazione segue il disincanto leopardiano; Roma non è vista come città eterna e gloriosa, ma come uno spazio monumentale vuoto che schiaccia l'individuo. L'obiettivo è portare l'utente a vivere la stessa alienazione e successiva catarsi del poeta attraverso un trittico sensoriale per ogni tappa.",
+                "note_logistiche": "Il percorso si sviluppa nell'arco della giornata per rispettare l'evoluzione luminosa e psicologica delle tappe (dalle 09:30 alle 17:30). Portare auricolari per l'immersione musicale.",
+                "accessibilita": "Le piazze e le chiese del percorso sono accessibili. L'accesso al cortile di Palazzo Mattei è generalmente libero durante le ore diurne.",
+                "costo_stimato": "Gratuito",
+                "tappe": [
+                  {
+                    "numero": 1,
+                    "poi_id": "palazzo_mattei_giove",
+                    "orario_consigliato": "09:30",
+                    "momento_giornata": "alba",
+                    "durata_visita_min": 45,
+                    "coordinate": [41.8938, 12.4782],
+                    "nome": "Palazzo Mattei di Giove",
+                    "descrizione_breve": "La residenza romana di Leopardi, definita una 'galera dorata' a causa del contrasto tra l'architettura barocca e il malessere interiore.",
+                    "indicazioni_arrivo": "Situato nel rione Sant'Angelo in Via Michelangelo Caetani. Raggiungibile a piedi da Piazza Venezia in circa 10 minuti.",
+                    "esperienza_culturale": {
+                      "musica": {
+                        "movimento": "I. La malinconia dell'arrivo",
+                        "brano_completo": "Notturno Op. 9 No. 1",
+                        "compositore": "Frédéric Chopin",
+                        "durata_sec": 330,
+                        "tonalita": "Si bemolle minore",
+                        "organico": "Pianoforte solista",
+                        "anno_composizione": 1832,
+                        "descrizione_musicale": "L'andamento lento e riflessivo del notturno serve a rallentare il passo del turista, portandolo in uno stato di ascolto profondo, necessario per sintonizzarsi con l'alienazione di Leopardi.",
+                        "spotify_url": "https://open.spotify.com/track/example",
+                        "youtube_url": "https://www.youtube.com/watch?v=example",
+                        "note_ascolto": "Ascoltare sostando nel cortile, osservando i busti antichi che fungono da barriera psicologica."
+                      },
+                      "letteratura": {
+                        "citazione": "La grandezza di Roma non serve ad altro che a moltiplicare le distanze, e il numero dei gradini che bisogna salire per trovare chiunque.",
+                        "autore": "Giacomo Leopardi",
+                        "opera": "Lettera al fratello Carlo",
+                        "anno": 1822,
+                        "contesto": "Questa scelta è strategica: vogliamo che l'utente non guardi il palazzo come un monumento storico, ma come una barriera fisica che separava Giacomo dal calore umano."
+                      },
+                      "atmosfera": {
+                        "momento": "alba",
+                        "luce": "luce fredda del mattino e ombra del cortile barocco",
+                        "suoni_ambiente": [
+                          "silenzio risonante del cortile",
+                          "eco dei passi",
+                          "rumori ovattati della città esterna"
+                        ],
+                        "temperatura_stimata": "10-12°C",
+                        "affollamento": "minimo (orario pre-apertura)",
+                        "consiglio_fotografico": "Inquadrare i busti romani che fissano il visitatore dall'alto verso il basso per accentuare il senso di alienazione.",
+                        "emozione_target": "Alienazione, gelo emotivo, distacco"
+                      },
+                      "arte_visiva": {
+                        "stile_architettonico": "Tardo Rinascimento / Barocco",
+                        "architetti": ["Carlo Maderno"],
+                        "anno_costruzione": "1598-1618",
+                        "committente": "Asdrubale Mattei",
+                        "descrizione": "Il cortile è celebre per essere rivestito di reperti archeologici, sarcofaghi e busti antichi murati nelle pareti."
+                      }
+                    },
+                    "storia": "Palazzo Mattei fu la residenza di Marianna Mattei, moglie di Carlo Teodoro Antici, zia materna di Leopardi che lo ospitò al suo arrivo a Roma.",
+                    "curiosita": "Leopardi sperava di trovare a Roma un ambiente letterario fervente, ma trovò solo erudizione sterile, arrivando a definire i letterati romani 'antiquari'.",
+                    "metadata": {
+                      "accessibilita": "accesso al cortile libero",
+                      "orari_standard": "09:00-20:00 (verificare aperture straordinarie per alba)",
+                      "servizi": ["toilette", "bookshop", "caffetteria"]
+                    }
+                  },
+                  {
+                    "numero": 2,
+                    "poi_id": "teatro_argentina",
+                    "orario_consigliato": "11:30",
+                    "momento_giornata": "mattino",
+                    "durata_visita_min": 30,
+                    "coordinate": [41.8956, 12.4764],
+                    "nome": "Teatro Argentina",
+                    "descrizione_breve": "Fulcro della vita sociale ottocentesca, rappresenta l'isolamento del poeta in mezzo alla folla frivola di Roma.",
+                    "indicazioni_arrivo": "Da Palazzo Mattei proseguire per Via di Sant'Elena fino a Largo di Torre Argentina (circa 5 minuti a piedi).",
+                    "tempo_spostamento_da_tappa_precedente": {
+                      "a_piedi": "5 min",
+                      "metro": "Non necessaria",
+                      "distanza_km": 0.4
+                    },
+                    "esperienza_culturale": {
+                      "musica": {
+                        "movimento": "II. La commedia sociale",
+                        "brano_completo": "Sinfonia n. 8 in Fa maggiore",
+                        "compositore": "Ludwig van Beethoven",
+                        "durata_sec": 560,
+                        "tonalita": "Fa maggiore",
+                        "descrizione_musicale": "Il ritmo incalzante rappresenta la mondanità che Leopardi definiva frivola. Simula il battito frenetico della città e la vacuità della 'commedia sociale' romana. Deve creare un senso di urgenza e leggera irritazione.",
+                        "strumenti_protagonisti": ["archi", "legni", "corni"],
+                        "carattere": "Frenetico, incalzante, caotico",
+                        "spotify_url": "https://open.spotify.com/track/example",
+                        "youtube_url": "https://www.youtube.com/watch?v=example",
+                        "note_ascolto": "Ascoltare rivolgendo lo sguardo verso la folla e il traffico di Largo Argentina."
+                      },
+                      "letteratura": {
+                        "citazione": "Tutto è grande a Roma, fuorchè l'animo degli uomini.",
+                        "autore": "Giacomo Leopardi",
+                        "opera": "Zibaldone / Epistolario",
+                        "anno": 1822,
+                        "contesto": "La voce guida non descrive l'architettura del teatro, ma commenta la folla, invitando l'utente a guardare i passanti con lo stesso distacco critico del poeta."
+                      },
+                      "atmosfera": {
+                        "momento": "mattino",
+                        "luce": "brillante e nitida",
+                        "suoni_ambiente": [
+                          "caos urbano",
+                          "traffico cittadino intenso",
+                          "voci della folla e dei turisti"
+                        ],
+                        "temperatura_stimata": "15-18°C",
+                        "affollamento": "alto (pieno fervore cittadino)",
+                        "consiglio_fotografico": "Usare la tecnica del mosso (lunga esposizione diurna) per immortalare la folla frenetica che contrasta con l'immobilità del teatro.",
+                        "emozione_target": "Isolamento, insofferenza, estraneità"
+                      },
+                      "arte_visiva": {
+                        "stile_architettonico": "Neoclassico (facciata)",
+                        "scultore": "Pietro Holl (architetto facciata)",
+                        "anno_costruzione": "1732",
+                        "committente": "Sforza Cesarini",
+                        "materiali": "Muratura e stucchi",
+                        "altezza_m": 25,
+                        "descrizione": "Uno dei più antichi e importanti teatri di Roma, situato davanti all'Area Sacra."
+                      }
+                    },
+                    "storia": "Costruito sui resti della Curia di Pompeo (dove fu assassinato Giulio Cesare). Nell'Ottocento era il centro mondano della borghesia e della nobiltà romana.",
+                    "curiosita": "Qui Leopardi si recava sperando di trovare stimoli intellettuali, ma ne usciva solo confermato nel suo disprezzo per la superficialità delle persone.",
+                    "metadata": {
+                      "accessibilita": "visione esterna sempre possibile",
+                      "orari_standard": "24/7",
+                      "servizi": ["fermate autobus e tram", "bar"]
+                    }
+                  },
+                  {
+                    "numero": 3,
+                    "poi_id": "basilica_san_pietro",
+                    "orario_consigliato": "14:30",
+                    "momento_giornata": "mezzogiorno",
+                    "durata_visita_min": 60,
+                    "coordinate": [41.9022, 12.4539],
+                    "nome": "Basilica di San Pietro",
+                    "descrizione_breve": "La grandezza colossale che non comunica spiritualità, ma l'annichilimento e lo schiacciamento dell'io.",
+                    "indicazioni_arrivo": "Da Largo Argentina prendere l'autobus 64 fino a Porta Cavalleggeri o 40 fino a Traspontina/Conciliazione.",
+                    "tempo_spostamento_da_tappa_precedente": {
+                      "a_piedi": "30 min",
+                      "distanza_km": 2.2
+                    },
+                    "esperienza_culturale": {
+                      "musica": {
+                        "movimento": "III. L'oppressione del gigantismo",
+                        "brano_completo": "Requiem - Lacrimosa",
+                        "compositore": "Wolfgang Amadeus Mozart",
+                        "durata_sec": 190,
+                        "tonalita": "Re minore",
+                        "descrizione_musicale": "La solennità del coro trasmette il senso di 'mortalità' e 'schiacciamento' davanti alla grandezza eccessiva e incombente della Basilica.",
+                        "citazioni_famose": "Uno dei vertici della musica sacra occidentale",
+                        "carattere": "Solenne, opprimente, luttuoso",
+                        "spotify_url": "https://open.spotify.com/track/example",
+                        "youtube_url": "https://www.youtube.com/watch?v=example",
+                        "note_ascolto": "Ascoltare ponendosi al centro della piazza, sotto il sole, fissando l'immensità della cupola e del colonnato."
+                      },
+                      "letteratura": {
+                        "citazione": "In San Pietro mi perdevo... non è il sublime, è il troppo. Quella grandezza mi annoia, mi opprime, mi schiaccia l'anima.",
+                        "autore": "Giacomo Leopardi",
+                        "opera": "Zibaldone",
+                        "anno": 1822,
+                        "contesto": "Per Leopardi il 'Sublime' eleva l'anima verso l'infinito. San Pietro invece rappresenta il 'Troppo': un eccesso smisurato che blocca l'immaginazione e rimpicciolisce l'uomo."
+                      },
+                      "cinema": {
+                        "film": "Il giovane favoloso",
+                        "regista": "Mario Martone",
+                        "anno": 2014,
+                        "scena": "Leopardi a Roma, schiacciato dai monumenti",
+                        "descrizione": "Il film ritrae magistralmente il disorientamento di Leopardi mentre si confronta con il vuoto della grandezza romana."
+                      },
+                      "atmosfera": {
+                        "momento": "mezzogiorno",
+                        "luce": "zenitale, dura e accecante, che appiattisce i volumi",
+                        "suoni_ambiente": [
+                          "brusio rimbombante della piazza",
+                          "scroscio delle fontane gemelle",
+                          "campane",
+                          "passi sul sanpietrino"
+                        ],
+                        "temperatura_stimata": "25-30°C (il calore del piazzale in pietra)",
+                        "affollamento": "molto alto (picco turistico)",
+                        "consiglio_fotografico": "Sfruttare le ombre dure del colonnato per creare foto geometriche che trasmettano rigidità e piccolezza umana.",
+                        "emozione_target": "Schiacciamento, nullità, ansia"
+                      },
+                      "arte_visiva": {
+                        "stile_architettonico": "Rinascimento / Barocco",
+                        "architetto": "Bramante, Michelangelo, Maderno",
+                        "scultori": ["Gian Lorenzo Bernini (Colonnato)"],
+                        "anno_costruzione": "1506-1626",
+                        "committente": "Papa Giulio II e successori",
+                        "dimensioni": "Superficie di 23.000 metri quadrati",
+                        "acqua_fonte": "Acqua Paola (per le fontane della piazza)",
+                        "descrizione": "La chiesa più grande del mondo, con il colonnato di Bernini progettato per 'abbracciare' i fedeli, ma che Leopardi percepiva come soverchiante."
+                      }
+                    },
+                    "storia": "Costruita sulla presunta tomba dell'apostolo Pietro. Per i viaggiatori del Grand Tour era l'apice della bellezza; per Leopardi, la prova della vanità romana.",
+                    "curiosita": "Leopardi detestava l'iper-monumentalismo di Roma, trovando paradossalmente più conforto nei luoghi raccolti della sua natìa Recanati.",
+                    "leggende": [
+                      "Leopardi riteneva che le enormi rovine romane esacerbassero l'infelicità umana",
+                      "La grandezza della Basilica è tale da generare vere e proprie vertigini spaziali",
+                      "L'ombra dell'obelisco funziona come un'immensa meridiana solare"
+                    ],
+                    "metadata": {
+                      "accessibilita": "ingresso in Basilica gratuito, cupola a pagamento",
+                      "orari_standard": "07:00-19:10",
+                      "servizi": ["servizi igienici", "guardia medica", "ufficio postale vaticano"],
+                      "warning": "Codice d'abbigliamento severo per entrare (spalle e ginocchia coperte)"
+                    }
+                  },
+                  {
+                    "numero": 4,
+                    "poi_id": "chiesa_sant_onofrio",
+                    "orario_consigliato": "16:45",
+                    "momento_giornata": "tramonto",
+                    "durata_visita_min": 45,
+                    "coordinate": [41.8972, 12.4616],
+                    "nome": "Chiesa di Sant'Onofrio al Gianicolo",
+                    "descrizione_breve": "L'unico luogo di vera pace e consolazione, dove Leopardi piange sulla tomba del suo 'fratello spirituale' Torquato Tasso.",
+                    "indicazioni_arrivo": "Da San Pietro proseguire a sud verso l'ospedale Bambin Gesù e salire la Passeggiata del Gianicolo (circa 15 minuti a piedi in salita).",
+                    "tempo_spostamento_da_tappa_precedente": {
+                      "a_piedi": "15 min",
+                      "metro_piedi": "Bus 115 o 870 da Terminal Gianicolo",
+                      "distanza_km": 1.1
+                    },
+                    "esperienza_culturale": {
+                      "musica": {
+                        "movimento": "IV. La catarsi e l'empatia",
+                        "brano_completo": "Ständchen (Serenata), D. 957 No. 4",
+                        "compositore": "Franz Schubert",
+                        "durata_sec": 240,
+                        "tonalita": "Re minore / Maggiore",
+                        "descrizione_musicale": "Una melodia di una dolcezza infinita e malinconica. A differenza del Requiem che schiacciava, Schubert qui accoglie. Serve a sciogliere la tensione accumulata nelle tappe precedenti.",
+                        "carattere": "Dolce, malinconico, pacificante",
+                        "citazioni_famose": "Uno dei Lieder più emozionanti ed eseguiti del repertorio romantico",
+                        "spotify_url": "https://open.spotify.com/track/example",
+                        "youtube_url": "https://www.youtube.com/watch?v=example",
+                        "note_ascolto": "Ascoltare passeggiando nel chiostro o sostando nel porticato, lasciando fluire le emozioni provate."
+                      },
+                      "letteratura": {
+                        "citazione": "Fui a visitare il sepolcro del Tasso e ci piansi. Questo è il primo e l'unico piacere che ho provato a Roma.",
+                        "autore": "Giacomo Leopardi",
+                        "opera": "Epistolario",
+                        "anno": 1823,
+                        "contesto": "Il passaggio dal dolore che isola alla fratellanza nel dolore. Sulla tomba di Tasso, Leopardi trova un genio infelice e incompreso, suo vero fratello spirituale."
+                      },
+                      "atmosfera": {
+                        "momento": "tramonto",
+                        "luce": "Golden Hour, luce dorata che produce calma e calore",
+                        "suoni_ambiente": [
+                          "vento tra i cipressi",
+                          "rintocchi lontani",
+                          "scroscio delicato",
+                          "silenzio intimo e protetto"
+                        ],
+                        "temperatura_stimata": "14-16°C (frescura serale del colle)",
+                        "affollamento": "basso (luogo appartato e mistico)",
+                        "vista_panoramica": "Panorama dorato sui tetti di Roma visti dall'alto",
+                        "consiglio_fotografico": "Catturare le ombre morbide nel porticato della chiesa o il panorama di Roma accesa dal tramonto dal Gianicolo.",
+                        "emozione_target": "Catarsi, pace ritrovata, empatia, liberazione"
+                      },
+                      "arte_visiva": {
+                        "stile_architettonico": "Rinascimento",
+                        "architetto": "Scuola Umbra (attribuzione incerta)",
+                        "anno_costruzione": "1439",
+                        "committente": "Beato Nicola da Forca Palena",
+                        "descrizione": "Complesso monastico sereno e isolato, noto per il chiostro affrescato e per custodire la tomba e la memoria di Torquato Tasso.",
+                        "artisti_ospitati": ["Torquato Tasso", "Giacomo Leopardi"]
+                      }
+                    },
+                    "storia": "Torquato Tasso, l'autore della Gerusalemme Liberata, morì qui nel 1595 il giorno prima di essere incoronato poeta in Campidoglio. Fu un poeta tormentato, venerato da Leopardi.",
+                    "curiosita": "Sincronizzare il racconto del 'pianto liberatorio' di Leopardi con la luce dorata che cala su Roma serve a eliminare ogni 'attrito' tra ciò che l'utente ascolta e ciò che vede.",
+                    "connessione_respighi": "Qui il dolore individuale si trasforma in una forma di consolazione universale. Sant'Onofrio chiude il percorso con una nota di pace inaspettata nel viaggio del disincanto romano, un luogo che Leopardi elevò a santuario personale.",
+                    "metadata": {
+                      "accessibilita": "ingresso gratuito",
+                      "orari_standard": "Generalmente aperta 09:00-13:00 (verificare chiostri esterni)",
+                      "orari_speciali_tramonto": "Il belvedere esterno è sempre accessibile all'ora del tramonto",
+                      "servizi": ["panorama su Roma a pochi passi"]
+                    }
+                  }
+                ]
+              }
+            ];
+        }
+        
+        // ========================================
+        // RENDERING HOME
+        // ========================================
+        function renderItinerariCards() {
+            const container = document.getElementById('itinerari-container');
+            container.innerHTML = '';
+            
+            itinerariData.forEach(itinerario => {
+                const card = document.createElement('div');
+                card.className = 'itinerario-card';
+                card.onclick = () => startItinerario(itinerario.id);
+                
+                // Utilizza l'immagine di copertina dal JSON o un fallback aggiornato
+                const bgImage = itinerario.immagine_copertina || 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?q=80&w=600&auto=format&fit=crop';
+                
+                card.innerHTML = `
+                    <div class="card-image" style="background-image: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.6)), url('${bgImage}')">
+                        <div class="card-badge">${itinerario.tema || 'Culturale'}</div>
+                    </div>
+                    <div class="card-content">
+                        <h3>${itinerario.nome}</h3>
+                        
+                        <p class="card-subtitle">${itinerario.sottotitolo || ''}</p>
+                        <p class="card-description">${itinerario.descrizione}</p>
+                        
+                        <div class="card-stats">
+                            <div class="stat">
+                                <div class="stat-value">⏱️ ${itinerario.durata_totale_ore}h</div>
+                                <div class="stat-label">Durata</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-value">📍 ${itinerario.tappe.length}</div>
+                                <div class="stat-label">Tappe</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-value">🚶 ${itinerario.distanza_totale_km}km</div>
+                                <div class="stat-label">Distanza</div>
+                            </div>
+                        </div>
+                        
+                        <button class="card-button">Inizia Passeggiata →</button>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+        
+        // ========================================
+        // START ITINERARIO
+        // ========================================
+        function startItinerario(itinerarioId) {
+            currentItinerario = itinerariData.find(it => it.id === itinerarioId);
+            if (!currentItinerario) return;
+            
+            currentTappaIndex = 0;
+            
+            showView('itinerary');
+            initMap();
+            renderTimeline();
+            loadTappa(0);
+        }
+        
+        // ========================================
+        // GESTIONE VIEWS
+        // ========================================
+        function showView(viewName) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(`${viewName}-view`).classList.add('active');
+            
+            const backBtn = document.getElementById('back-to-itinerary-btn');
+            backBtn.style.display = viewName === 'itinerary' ? 'inline-block' : 'none';
+        }
+        
+        // ========================================
+        // MAPPA
+        // ========================================
+        function initMap() {
+            if (map) map.remove();
+            
+            map = L.map('map').setView([41.9028, 12.4964], 13);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+            
+            drawRoute();
+            addMarkers();
+        }
+        
+        function drawRoute() {
+            const coordinates = currentItinerario.tappe.map(t => t.coordinate);
+            
+            if (routeLine) map.removeLayer(routeLine);
+            
+            routeLine = L.polyline(coordinates, {
+                color: '#b0413e', /* Colore percorso aderente alla legenda */
+                weight: 4,
+                opacity: 0.8,
+                lineCap: 'round', /* dashArray rimosso per linea continua */
+                lineJoin: 'round'
+            }).addTo(map);
+            
+            map.fitBounds(routeLine.getBounds(), { padding: [50, 50] });
+        }
+        
+        function addMarkers() {
+            markers.forEach(m => map.removeLayer(m));
+            markers = [];
+            
+            currentItinerario.tappe.forEach((tappa, index) => {
+                const icon = index === 0 ? '△' : (index === currentItinerario.tappe.length - 1 ? '◆' : '●');
+                
+                const marker = L.marker(tappa.coordinate, {
+                    icon: L.divIcon({
+                        html: `<div style="font-size: 2.2em; color: #b0413e; text-align: center;">${icon}</div>`,
+                        className: 'custom-marker',
+                        iconSize: [40, 40]
+                    })
+                }).addTo(map);
+                
+                marker.bindPopup(`<b>Tappa ${tappa.numero}</b><br>${tappa.nome}`);
+                marker.on('click', () => loadTappa(index));
+                
+                markers.push(marker);
+            });
+        }
+        
+        // ========================================
+        // TIMELINE
+        // ========================================
+        function renderTimeline() {
+            const container = document.getElementById('timeline-items');
+            container.innerHTML = '';
+            
+            currentItinerario.tappe.forEach((tappa, index) => {
+                const item = document.createElement('div');
+                item.className = 'timeline-item';
+                
+                if (index < currentTappaIndex) item.classList.add('completed');
+                else if (index === currentTappaIndex) item.classList.add('current');
+                else item.classList.add('upcoming');
+                
+                item.onclick = () => loadTappa(index);
+                
+                item.innerHTML = `
+                    <div class="timeline-icon">${momentIcons[tappa.momento_giornata]}</div>
+                    <div class="timeline-time">${tappa.orario_consigliato}</div>
+                    <div class="timeline-name">${tappa.nome}</div>
+                    <div class="timeline-duration">${tappa.durata_visita_min} min</div>
+                `;
+                
+                container.appendChild(item);
+            });
+            
+            updateProgress();
+        }
+        
+        function updateProgress() {
+            const progress = ((currentTappaIndex + 1) / currentItinerario.tappe.length) * 100;
+            document.getElementById('progress-fill').style.width = `${progress}%`;
+        }
+        
+        // ========================================
+        // CARICA TAPPA
+        // ========================================
+        function loadTappa(index) {
+            currentTappaIndex = index;
+            const tappa = currentItinerario.tappe[index];
+            
+            // Header
+            document.getElementById('tappa-numero').textContent = `${tappa.numero}`;
+            document.querySelector('#tappa-nome h2').textContent = tappa.nome;
+            document.querySelector('#tappa-nome .descrizione-breve').textContent = tappa.descrizione_breve || '';
+            document.querySelector('#tappa-orario .time').textContent = tappa.orario_consigliato;
+            document.querySelector('#tappa-orario .moment').textContent = tappa.momento_giornata;
+            
+            // Content
+            renderTappaContent(tappa);
+            
+            // Timeline
+            renderTimeline();
+            
+            // Mappa: centra su tappa corrente
+            map.setView(tappa.coordinate, 16, { animate: true });
+            markers[index].openPopup();
+            
+            // Buttons
+            document.querySelector('.nav-btn.prev').disabled = index === 0;
+            document.querySelector('.nav-btn.next').disabled = index === currentItinerario.tappe.length - 1;
+        }
+        
+        function renderTappaContent(tappa) {
+            const container = document.getElementById('tappa-content');
+            container.innerHTML = '';
+            
+            // Storia e Curiosità
+            if (tappa.storia || tappa.curiosita) {
+                const storiaSec = document.createElement('div');
+                storiaSec.className = 'esperienza-section';
+                storiaSec.innerHTML = `
+                    <h3>📜 Storia e Curiosità</h3>
+                    ${tappa.storia ? `<p><strong>Storia:</strong> ${tappa.storia}</p>` : ''}
+                    ${tappa.curiosita ? `<p><strong>Curiosità:</strong> ${tappa.curiosita}</p>` : ''}
+                `;
+                container.appendChild(storiaSec);
+            }
+            
+            // Esperienza Culturale
+            if (tappa.esperienza_culturale) {
+                const exp = tappa.esperienza_culturale;
+                
+                // Musica
+                if (exp.musica) {
+                    const musicDiv = document.createElement('div');
+                    musicDiv.className = 'music-player';
+                    musicDiv.innerHTML = `
+                        <h4>🎵 ${exp.musica.movimento || 'Brano Musicale'}</h4>
+                        <audio controls>
+                            <source src="audio/${tappa.poi_id}.mp3" type="audio/mpeg">
+                            Il tuo browser non supporta l'audio.
+                        </audio>
+                        <div class="music-description">
+                            ${exp.musica.descrizione_musicale || ''}
+                        </div>
+                    `;
+                    container.appendChild(musicDiv);
+                }
+                
+                // Letteratura
+                if (exp.letteratura) {
+                    const litDiv = document.createElement('div');
+                    litDiv.className = 'citazione-box';
+                    litDiv.innerHTML = `
+                        <div class="citazione-text">"${exp.letteratura.citazione}"</div>
+                        <div class="citazione-author">— ${exp.letteratura.autore}, <em>${exp.letteratura.opera}</em> (${exp.letteratura.anno})</div>
+                    `;
+                    container.appendChild(litDiv);
+                }
+                
+                // Atmosfera
+                if (exp.atmosfera) {
+                    const atmDiv = document.createElement('div');
+                    atmDiv.className = 'esperienza-section';
+                    atmDiv.innerHTML = `
+                        <h3>🌤️ Atmosfera del Luogo</h3>
+                        <div class="atmosfera-grid">
+                            <div class="atmosfera-item">
+                                <div class="icon">💡</div>
+                                <div class="label">Luce</div>
+                                <div class="value">${exp.atmosfera.luce || 'N/A'}</div>
+                            </div>
+                            <div class="atmosfera-item">
+                                <div class="icon">🌡️</div>
+                                <div class="label">Temperatura</div>
+                                <div class="value">${exp.atmosfera.temperatura_stimata || 'N/A'}</div>
+                            </div>
+                            <div class="atmosfera-item">
+                                <div class="icon">👥</div>
+                                <div class="label">Affollamento</div>
+                                <div class="value">${exp.atmosfera.affollamento || 'N/A'}</div>
+                            </div>
+                            <div class="atmosfera-item">
+                                <div class="icon">😌</div>
+                                <div class="label">Emozione</div>
+                                <div class="value">${exp.atmosfera.emozione_target || 'N/A'}</div>
+                            </div>
+                        </div>
+                        ${exp.atmosfera.consiglio_fotografico ? `<p style="margin-top: 15px;"><strong>📸 Fotografia:</strong> ${exp.atmosfera.consiglio_fotografico}</p>` : ''}
+                    `;
+                    container.appendChild(atmDiv);
+                }
+            }
+        }
+        
+        // ========================================
+        // NAVIGAZIONE TAPPE
+        // ========================================
+        function previousTappa() {
+            if (currentTappaIndex > 0) {
+                loadTappa(currentTappaIndex - 1);
+            }
+        }
+        
+        function nextTappa() {
+            if (currentTappaIndex < currentItinerario.tappe.length - 1) {
+                loadTappa(currentTappaIndex + 1);
+            }
+        }
+        
+        // ========================================
+        // AVVIO
+        // ========================================
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
